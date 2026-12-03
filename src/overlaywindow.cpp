@@ -21,7 +21,7 @@ OverlayWindow::OverlayWindow(QWidget *parent)
     canvas_ = new DrawingCanvas(this);
     // Keep the toolbar as its own native window so it remains clickable while
     // the fullscreen drawing surface passes all input to the desktop below.
-    toolbar_ = new Toolbar(canvas_, this);
+    toolbar_ = new Toolbar(canvas_, nullptr);
 
     auto bind = [this](const QKeySequence &sequence, std::function<void()> callback) {
         auto *shortcut = new QShortcut(sequence, this);
@@ -63,7 +63,10 @@ void OverlayWindow::activate() {
 
     toolbar_->adjustSize();
     const QRect area = screen->geometry();
-    toolbar_->move(area.x() + (area.width() - toolbar_->width()) / 2, area.y() + 18);
+    if (!toolbarPositioned_) {
+        toolbar_->move(area.x() + (area.width() - toolbar_->width()) / 2, area.y() + 18);
+        toolbarPositioned_ = true;
+    }
     toolbar_->show();
     toolbar_->raise();
     active_ = true;
@@ -103,8 +106,11 @@ void OverlayWindow::setPassThrough(bool enabled) {
     setWindowFlags(flags);
     showFullScreen();
     raise();
-    toolbar_->raise();
+    // The toolbar is an independent top-level tool window. Keep it outside
+    // the click-through overlay so it remains visible and interactive.
     toolbar_->setPassThroughIndicator(passThrough_);
+    toolbar_->show();
+    toolbar_->raise();
     if (!passThrough_) {
         activateWindow();
         setFocus(Qt::OtherFocusReason);
