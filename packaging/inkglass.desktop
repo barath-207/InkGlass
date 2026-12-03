@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=InkGlass
+Comment=Temporary transparent desktop annotation overlay
+Exec=inkglass --toggle
+Icon=inkglass
+Terminal=false
+Categories=Utility;Graphics;
