@@ -1,15 +1,12 @@
 name: Build Fedora RPM
-
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,32 +15,25 @@ jobs:
       options: --user root
     steps:
       - uses: actions/checkout@v4
-
       - name: Install build dependencies
         run: dnf -y install gcc-c++ cmake ninja-build qt6-qtbase-devel rpm-build rpmdevtools desktop-file-utils
-
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-
       - name: Build
         run: cmake --build build --parallel
-
       - name: Install into build root
         run: DESTDIR="$PWD/pkgroot" cmake --install build
-
       - name: Validate desktop entry
         run: desktop-file-validate pkgroot/usr/share/applications/inkglass.desktop
-
       - name: Create source archive and RPM
         run: |
           mkdir -p "$HOME/rpmbuild"/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
-          tar --exclude=.git --exclude=build --transform 's,^,inkglass-0.1.0/,' -czf "$HOME/rpmbuild/SOURCES/inkglass-0.1.0.tar.gz" .
+          tar --exclude=.git --exclude=build --transform 's,^,inkglass-0.1.1/,' -czf "$HOME/rpmbuild/SOURCES/inkglass-0.1.1.tar.gz" .
           cp packaging/inkglass.spec "$HOME/rpmbuild/SPECS/"
           rpmbuild -bb "$HOME/rpmbuild/SPECS/inkglass.spec"
           mkdir -p dist
-          find "$HOME/rpmbuild/RPMS" -type f -name 'inkglass-0.1.0-*.rpm' -exec cp {} dist/ \;
+          find "$HOME/rpmbuild/RPMS" -type f -name 'inkglass-0.1.1-*.rpm' -exec cp {} dist/ \;
           test -n "$(find dist -name '*.rpm' -print -quit)"
-
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
         with:
@@ -51,18 +41,17 @@ jobs:
           path: dist/*.rpm
           if-no-files-found: error
           retention-days: 30
-
       - name: Publish GitHub development preview
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          target_commitish: ${{ github.sha }}
-          name: InkGlass v0.1.0 - Development Preview
-          body: Early Fedora KDE Wayland prototype. The native Qt 6 application and Fedora RPM build are included. System-wide overlay/input-capture behaviour and XP-Pen compatibility still require validation on a real KDE Wayland desktop.
+          tag_name: v0.1.1
+          target_commitish: \${{ github.sha }}
+          name: InkGlass v0.1.1 - Performance and Pen Update
+          body: "Performance-focused preview: cached completed strokes, partial redraws, per-sample pressure-width rendering, persistent pen thickness, and clearer toolbar icons. XP-Pen pressure still needs validation on your Fedora KDE Wayland session."
           prerelease: true
           files: dist/*.rpm
           overwrite_files: true
           fail_on_unmatched_files: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
