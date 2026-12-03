@@ -1,5 +1,5 @@
 Name: inkglass
-Version: 0.1.1
+Version: 0.1.2
 Release: 1%{?dist}
 Summary: Lightweight desktop annotation overlay for KDE Wayland
 License: MIT
@@ -12,7 +12,7 @@ BuildRequires: qt6-qtbase-devel
 Requires: qt6-qtbase
 BuildArch: x86_64
 %description
-A temporary transparent drawing overlay with four pen colours and a compact toolbar.
+A temporary transparent drawing overlay with four pen colours and a floating toolbar with click-through screen interaction mode.
 %prep
 %autosetup -n %{name}-%{version}
 %build
@@ -25,8 +25,8 @@ A temporary transparent drawing overlay with four pen colours and a compact tool
 %{_datadir}/applications/inkglass.desktop
 %{_datadir}/icons/hicolor/scalable/apps/inkglass.svg
 %changelog
-* Thu Dec 03 2026 InkGlass contributors - 0.1.1-1
-- Cache completed strokes and redraw only dirty regions
-- Render stylus pressure per sample for variable-width strokes
-- Persist pen thickness between launches
-- Replace ambiguous toolbar glyphs with clearer icons
+* Thu Dec 03 2026 InkGlass contributors - 0.1.2-1
+- Add screen interaction mode with click-through overlay input
+- Keep floating toolbar accessible while interacting with underlying apps
+- Preserve annotations while switching between drawing and interaction modes
+- Improve performance and pressure-sensitive stroke rendering
