@@ -7,18 +7,20 @@
 #include <QKeySequence>
 #include <QScreen>
 #include <QShortcut>
+#include <QWindow>
 
 #include <functional>
 #include <utility>
 
 OverlayWindow::OverlayWindow(QWidget *parent)
-    : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint |
-                       Qt::WindowStaysOnTopHint) {
+    : QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint) {
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_NoSystemBackground);
     setWindowTitle(QStringLiteral("InkGlass"));
 
     canvas_ = new DrawingCanvas(this);
+    // Keep the toolbar as its own native window so it remains clickable while
+    // the fullscreen drawing surface passes all input to the desktop below.
     toolbar_ = new Toolbar(canvas_, this);
 
     auto bind = [this](const QKeySequence &sequence, std::function<void()> callback) {
@@ -36,46 +38,40 @@ OverlayWindow::OverlayWindow(QWidget *parent)
     bind(QKeySequence(Qt::Key_C), [this] { canvas_->clear(); });
     bind(QKeySequence(Qt::Key_T), [this] {
         toolbar_->setVisible(!toolbar_->isVisible());
-        if (toolbar_->isVisible())
-            toolbar_->raise();
+        if (toolbar_->isVisible()) toolbar_->raise();
     });
     bind(QKeySequence(Qt::Key_Escape), [this] { deactivate(); });
 }
 
-void OverlayWindow::showOverlay() {
-    activate();
-}
+void OverlayWindow::showOverlay() { activate(); }
 
 void OverlayWindow::activate() {
-    if (active_)
-        return;
-
+    if (active_) return;
     QScreen *screen = QGuiApplication::primaryScreen();
-    if (!screen)
-        return;
+    if (!screen) return;
 
     setGeometry(screen->geometry());
     canvas_->setGeometry(rect());
-    canvas_->clear();
-
+    // Do not clear here: drawings remain while switching modes and when
+    // the activation shortcut is used again during the same session.
     showFullScreen();
     raise();
-    activateWindow();
-    setFocus(Qt::OtherFocusReason);
+    if (!passThrough_) {
+        activateWindow();
+        setFocus(Qt::OtherFocusReason);
+    }
 
     toolbar_->adjustSize();
-    toolbar_->move((width() - toolbar_->width()) / 2, 18);
+    const QRect area = screen->geometry();
+    toolbar_->move(area.x() + (area.width() - toolbar_->width()) / 2, area.y() + 18);
     toolbar_->show();
     toolbar_->raise();
-
     active_ = true;
+    setPassThrough(passThrough_);
 }
 
 void OverlayWindow::deactivate() {
-    if (!active_)
-        return;
-
-    canvas_->clear();
+    if (!active_) return;
     toolbar_->hide();
     hide();
     active_ = false;
@@ -83,6 +79,36 @@ void OverlayWindow::deactivate() {
 
 void OverlayWindow::toggle() {
     active_ ? deactivate() : activate();
+}
+
+void OverlayWindow::togglePassThrough() {
+    if (!active_) return;
+    setPassThrough(!passThrough_);
+}
+
+void OverlayWindow::setPassThrough(bool enabled) {
+    if (passThrough_ == enabled && isVisible()) return;
+    passThrough_ = enabled;
+    if (!active_) return;
+
+    // Qt maps this flag to a transparent input region on supported platforms
+    // (including KDE's Qt Wayland backend). The overlay stays visible/topmost,
+    // but pointer and tablet events reach the window underneath.
+    Qt::WindowFlags flags = windowFlags();
+    if (enabled)
+        flags |= Qt::WindowTransparentForInput;
+    else
+        flags &= ~Qt::WindowTransparentForInput;
+
+    setWindowFlags(flags);
+    showFullScreen();
+    raise();
+    toolbar_->raise();
+    toolbar_->setPassThroughIndicator(passThrough_);
+    if (!passThrough_) {
+        activateWindow();
+        setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void OverlayWindow::keyPressEvent(QKeyEvent *event) {
