@@ -1,0 +1,38 @@
+name: Build Fedora RPM
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: dnf -y install gcc-c++ cmake ninja-build qt6-qtbase-devel rpm-build rpmdevtools desktop-file-utils
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Install into build root
+        run: DESTDIR="$PWD/pkgroot" cmake --install build
+      - name: Create source archive and RPM
+        run: |
+          mkdir -p ~/rpmbuild/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
+          tar --exclude=.git --transform 's,^,inkglass-0.1.0/,' -czf ~/rpmbuild/SOURCES/inkglass-0.1.0.tar.gz .
+          cp packaging/inkglass.spec ~/rpmbuild/SPECS/
+          rpmbuild -bb ~/rpmbuild/SPECS/inkglass.spec
+          mkdir -p dist
+          find ~/rpmbuild/RPMS -name '*.rpm' -exec cp {} dist/ \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inkglass-fedora-rpm
+          path: dist/*.rpm
+          if-no-files-found: error
