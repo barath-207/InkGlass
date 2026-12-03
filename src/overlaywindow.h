@@ -18,6 +18,7 @@ private:
     Toolbar *toolbar_;
     bool active_ = false;
     bool passThrough_ = false;
+    bool toolbarPositioned_ = false;
     void activate();
     void deactivate();
 };
