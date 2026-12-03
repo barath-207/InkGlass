@@ -1,14 +1,14 @@
 # InkGlass
 
-A tiny, temporary desktop annotation overlay for Fedora KDE Plasma 6.
+A small, temporary desktop annotation overlay prototype for Fedora KDE Plasma 6.
 
 **Stack:** C++17, Qt 6 Widgets, QPainter, CMake and Ninja.
 
-## Current implementation status
+## Status
 
-This repository contains an initial native Qt implementation and Fedora RPM packaging scaffold. It is an early development build, not yet a verified Wayland-ready release.
+InkGlass is an early development preview. It compiles as a native Qt desktop application and includes a transparent drawing surface, four pen colours, stroke-width control, stroke-level erasing, undo, a draggable floating toolbar and single-instance toggle IPC.
 
-Wayland deliberately restricts applications from arbitrarily positioning fullscreen overlays and globally capturing input. Qt window flags alone cannot guarantee system-wide drawing/input interception. The present implementation uses a transparent Qt top-level window and captures input only when the compositor gives it focus. A KDE/KWin-supported solution for persistent global activation and cross-application input capture still needs implementation and testing.
+**Wayland limitation:** Wayland restricts arbitrary fullscreen overlay positioning and cross-application input capture. Setting Qt window flags does not guarantee that a normal application can draw over, or intercept input from, every other application. This repository does not claim that system-wide annotation has been verified. A supported KDE/KWin integration and real desktop testing are still required.
 
 ## Build locally
 
@@ -19,33 +19,32 @@ cmake --build build
 ./build/inkglass
 ```
 
-## Toggle an existing instance
+## Toggle
+
+Run the same command repeatedly:
 
 ```bash
-./build/inkglass --toggle
+inkglass --toggle
 ```
 
-Configure a KDE Custom Shortcut to run `inkglass --toggle` after installation.
+Configure a KDE Custom Shortcut to execute inkglass --toggle.
 
-## Current controls
+## Controls
 
-- 1–4: select red, blue, green, yellow pens
-- E: eraser mode (initial basic implementation)
+- 1–4: red, blue, green, yellow pens
+- E: eraser
 - Ctrl+Z: undo
 - C: clear
+- T: toggle toolbar visibility
 - Esc: deactivate
-- Toolbar: pen selection, width, undo, clear, hide, close
 
-## Package
+## RPM
 
-RPM packaging is provided under `packaging/inkglass.spec`. CI builds the RPM in Fedora.
+The repository builds a Fedora RPM with GitHub Actions. Download the artifact from Actions or the development preview release.
 
-## Roadmap
-
-- Implement and test a supported KWin/Wayland overlay and input integration.
-- Add robust eraser semantics and toolbar auto-positioning on all outputs.
-- Add GUI tests and tablet pressure verification on actual hardware.
-- Publish a tested release only after a Fedora KDE Wayland smoke test.
+```bash
+sudo dnf install ./inkglass-0.1.0-1.fc*.rpm
+```
 
 ## License
 
