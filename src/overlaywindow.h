@@ -9,12 +9,15 @@ public:
     void showOverlay();
 public slots:
     void toggle();
+    void togglePassThrough();
+    void setPassThrough(bool enabled);
 protected:
     void keyPressEvent(QKeyEvent *) override;
 private:
     DrawingCanvas *canvas_;
     Toolbar *toolbar_;
     bool active_ = false;
+    bool passThrough_ = false;
     void activate();
     void deactivate();
 };
