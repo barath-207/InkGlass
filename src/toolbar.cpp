@@ -27,7 +27,7 @@ static QIcon clearIcon(){
  p.drawLine(5,7,19,7);p.drawLine(9,4,15,4);p.drawRoundedRect(QRectF(7,8,10,12),1.5,1.5);
  p.drawLine(10,10,10,17);p.drawLine(14,10,14,17);return QIcon(pm);
 }
-Toolbar::Toolbar(DrawingCanvas *canvas,OverlayWindow *overlay):QFrame(nullptr,Qt::Tool|Qt::FramelessWindowHint|Qt::WindowStaysOnTopHint){
+Toolbar::Toolbar(DrawingCanvas *canvas,OverlayWindow *overlay):QFrame(overlay,Qt::Tool|Qt::FramelessWindowHint|Qt::WindowStaysOnTopHint){
  setObjectName("InkGlassToolbar");
  setStyleSheet("#InkGlassToolbar{background:rgba(25,28,35,235);border:1px solid rgba(255,255,255,35);border-radius:12px;color:white;}QPushButton{background:rgba(255,255,255,12);border:0;border-radius:7px;color:white;font-weight:600;}QPushButton:hover{background:rgba(255,255,255,35);}QPushButton:checked{background:rgba(59,130,246,100);}QSlider::groove:horizontal{height:4px;background:#555;border-radius:2px;}QSlider::handle:horizontal{background:white;width:12px;margin:-5px 0;border-radius:6px;}");
  auto *layout=new QHBoxLayout(this);layout->setContentsMargins(9,7,9,7);layout->setSpacing(5);
