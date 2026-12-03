@@ -28,11 +28,11 @@ jobs:
       - name: Create source archive and RPM
         run: |
           mkdir -p "$HOME/rpmbuild"/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
-          tar --exclude=.git --exclude=build --transform 's,^,inkglass-0.1.1/,' -czf "$HOME/rpmbuild/SOURCES/inkglass-0.1.1.tar.gz" .
+          tar --exclude=.git --exclude=build --transform 's,^,inkglass-0.1.2/,' -czf "$HOME/rpmbuild/SOURCES/inkglass-0.1.2.tar.gz" .
           cp packaging/inkglass.spec "$HOME/rpmbuild/SPECS/"
           rpmbuild -bb "$HOME/rpmbuild/SPECS/inkglass.spec"
           mkdir -p dist
-          find "$HOME/rpmbuild/RPMS" -type f -name 'inkglass-0.1.1-*.rpm' -exec cp {} dist/ \;
+          find "$HOME/rpmbuild/RPMS" -type f -name 'inkglass-0.1.2-*.rpm' -exec cp {} dist/ \;
           test -n "$(find dist -name '*.rpm' -print -quit)"
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
@@ -41,14 +41,18 @@ jobs:
           path: dist/*.rpm
           if-no-files-found: error
           retention-days: 30
-      - name: Publish GitHub development preview
+      - name: Publish GitHub release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.1
+          tag_name: v0.1.2
           target_commitish: ${{ github.sha }}
-          name: InkGlass v0.1.1 - Performance and Pen Update
-          body: "Performance-focused preview: cached completed strokes, partial redraws, per-sample pressure-width rendering, persistent pen thickness, and clearer toolbar icons. XP-Pen pressure still needs validation on your Fedora KDE Wayland session."
+          name: InkGlass v0.1.2 - Screen Interaction Mode
+          body: |
+            InkGlass v0.1.2 adds a click-through screen interaction mode.
+            Toggle between drawing on the transparent overlay and interacting with applications underneath while keeping annotations visible.
+            Also includes the previous pressure-rendering and drawing-performance improvements.
+            Wayland click-through and tablet behaviour should be validated on the target KDE session.
           prerelease: true
           files: dist/*.rpm
           overwrite_files: true
