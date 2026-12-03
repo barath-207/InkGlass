@@ -23,7 +23,7 @@ jobs:
         run: dnf -y install gcc-c++ cmake ninja-build qt6-qtbase-devel rpm-build rpmdevtools desktop-file-utils gh
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 
       - name: Build
         run: cmake --build build --parallel
