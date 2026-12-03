@@ -46,7 +46,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.1
-          target_commitish: \${{ github.sha }}
+          target_commitish: ${{ github.sha }}
           name: InkGlass v0.1.1 - Performance and Pen Update
           body: "Performance-focused preview: cached completed strokes, partial redraws, per-sample pressure-width rendering, persistent pen thickness, and clearer toolbar icons. XP-Pen pressure still needs validation on your Fedora KDE Wayland session."
           prerelease: true
@@ -54,4 +54,4 @@ jobs:
           overwrite_files: true
           fail_on_unmatched_files: true
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
