@@ -1,12 +1,15 @@
 name: Build Fedora RPM
+
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+
 permissions:
-  contents: read
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,24 +18,51 @@ jobs:
       options: --user root
     steps:
       - uses: actions/checkout@v4
+
       - name: Install build dependencies
-        run: dnf -y install gcc-c++ cmake ninja-build qt6-qtbase-devel rpm-build rpmdevtools desktop-file-utils
+        run: dnf -y install gcc-c++ cmake ninja-build qt6-qtbase-devel rpm-build rpmdevtools desktop-file-utils gh
+
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
       - name: Build
         run: cmake --build build --parallel
+
       - name: Install into build root
         run: DESTDIR="$PWD/pkgroot" cmake --install build
+
+      - name: Validate desktop entry
+        run: desktop-file-validate pkgroot/usr/share/applications/inkglass.desktop
+
       - name: Create source archive and RPM
         run: |
-          mkdir -p ~/rpmbuild/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
-          tar --exclude=.git --transform 's,^,inkglass-0.1.0/,' -czf ~/rpmbuild/SOURCES/inkglass-0.1.0.tar.gz .
-          cp packaging/inkglass.spec ~/rpmbuild/SPECS/
-          rpmbuild -bb ~/rpmbuild/SPECS/inkglass.spec
+          mkdir -p "$HOME/rpmbuild"/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
+          tar --exclude=.git --exclude=build --transform 's,^,inkglass-0.1.0/,' -czf "$HOME/rpmbuild/SOURCES/inkglass-0.1.0.tar.gz" .
+          cp packaging/inkglass.spec "$HOME/rpmbuild/SPECS/"
+          rpmbuild -bb "$HOME/rpmbuild/SPECS/inkglass.spec"
           mkdir -p dist
-          find ~/rpmbuild/RPMS -name '*.rpm' -exec cp {} dist/ \;
-      - uses: actions/upload-artifact@v4
+          find "$HOME/rpmbuild/RPMS" -type f -name 'inkglass-0.1.0-*.rpm' -exec cp {} dist/ \;
+          test -n "$(find dist -name '*.rpm' -print -quit)"
+
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
         with:
           name: inkglass-fedora-rpm
           path: dist/*.rpm
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub development preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 dist/*.rpm --clobber
+          else
+            gh release create v0.1.0 dist/*.rpm \
+              --target "$GITHUB_SHA" \
+              --title "InkGlass v0.1.0 - Development Preview" \
+              --notes "Early Fedora KDE Wayland prototype. Buildable Qt 6 application and RPM packaging are included. System-wide overlay/input-capture behaviour and XP-Pen compatibility still require validation on a real KDE Wayland desktop." \
+              --prerelease
+          fi
